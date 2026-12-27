@@ -37,4 +37,11 @@
     <string name="share_failed">Gönderilemedi. Ünite açık mı, Bluetooth yakın mı?</string>
     <string name="crashed_before">Kumanda geçen sefer kapandı: %1$s\nAyrıntıyı kopyalamak için bu yazıya uzun basın.</string>
     <string name="copied">Kopyalandı</string>
+    <string name="obd_title">Araç değerleri (OBD)</string>
+    <string name="obd_starting">Başlıyor…</string>
+    <string name="obd_faults">Arıza kodlarını oku</string>
+    <string name="obd_reading">Okunuyor…</string>
+    <string name="obd_pick">Adaptör seç</string>
+    <string name="obd_pair">Yeni eşleştir</string>
+    <string name="obd_note">Adaptörü aracın OBD soketine takın, kontağı açın, Bluetooth\'tan eşleştirin (PIN genelde 1234). Yalnız okur: araca hiçbir ayar yazmaz, arıza kodu silmez. Adaptör aynı anda tek cihaza bağlanır; ünite kullanırken burayı kapatın.</string>
 </resources>

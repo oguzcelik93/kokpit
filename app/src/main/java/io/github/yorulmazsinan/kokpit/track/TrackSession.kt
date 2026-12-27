@@ -18,6 +18,9 @@ const val LINE_RADIUS_M = 30.0
 /** … once the car has been at least this far away since the last crossing. */
 const val ARM_DISTANCE_M = 150.0
 
+/** Two speeds further apart than this don't belong to one run. */
+const val MAX_SPEED_GAP_MS = 3_000L
+
 /** Metres east/north of [origin] (flat-earth, plenty for a race track). */
 fun localMeters(origin: StartLine, lat: Double, lon: Double): Pair<Double, Double> {
     val k = 111_320.0
@@ -86,8 +89,7 @@ class TrackSession(initial: TrackState = TrackState()) {
     fun onFix(f: TrackFix) {
         val prev = last
         last = f
-        state = state.copy(maxKmh = maxOf(state.maxKmh, f.speedKmh))
-        zeroToHundred(prev, f)
+        onSpeed(f.timeMs, f.speedKmh)
         val line = state.line ?: return
         if (prev == null) return
         val (_, distNow) = closestApproach(line, f, f)
@@ -106,7 +108,21 @@ class TrackSession(initial: TrackState = TrackState()) {
         armed = false
     }
 
-    private fun zeroToHundred(prev: TrackFix?, f: TrackFix) {
+    /** A speed without a position (OBD, when there is no GPS): maximum and 0–100 only. */
+    fun onSpeed(timeMs: Long, kmh: Double) {
+        val f = SpeedAt(timeMs, kmh)
+        // After a gap the start moment is unknown: don't report a made-up time.
+        val prev = lastSpeed?.takeIf { timeMs > it.timeMs && timeMs - it.timeMs <= MAX_SPEED_GAP_MS }
+        if (prev == null) { launchMs = null; readyToLaunch = false }
+        lastSpeed = f
+        state = state.copy(maxKmh = maxOf(state.maxKmh, kmh))
+        zeroToHundred(prev, f)
+    }
+
+    private data class SpeedAt(val timeMs: Long, val speedKmh: Double)
+    private var lastSpeed: SpeedAt? = null
+
+    private fun zeroToHundred(prev: SpeedAt?, f: SpeedAt) {
         if (f.speedKmh < 2.0) {
             readyToLaunch = true
             launchMs = null

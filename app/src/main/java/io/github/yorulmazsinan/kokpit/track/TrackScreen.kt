@@ -49,9 +49,6 @@ import io.github.yorulmazsinan.kokpit.ui.theme.Dimens
 import kotlinx.coroutines.delay
 import kotlin.math.sqrt
 
-/** Values shown on the track screen's tiles, in this order (OBD ones wait for the adapter). */
-private val TRACK_TILES = listOf(Signal.OIL_TEMP, Signal.BOOST, Signal.RPM, Signal.COOLANT_TEMP, Signal.OUTSIDE_TEMP, Signal.INTAKE_TEMP)
-
 /** GPS fixes older than this mean the receiver has lost the sky. */
 private const val FIX_STALE_MS = 3_000L
 
@@ -70,8 +67,8 @@ private fun saveLine(context: Context, line: StartLine) {
 
 /**
  * Pist modu: speed and maximum, lap times through a start/finish line set with one tap,
- * 0–100, a G meter when the unit has an accelerometer, and the car's values (the unit's
- * now; oil temperature, boost and the rest once a Bluetooth OBD adapter is added).
+ * 0–100, a G meter when the unit has an accelerometer, and the car's values from a
+ * Bluetooth OBD adapter. Without GPS, speed, maximum and 0–100 come from OBD too.
  * The screen stays on while it is open.
  */
 @Composable
@@ -83,6 +80,7 @@ fun TrackScreen(container: AppContainer, onBack: () -> Unit, onCarData: () -> Un
     var lastFix by remember { mutableStateOf<TrackFix?>(null) }
     var now by remember { mutableLongStateOf(SystemClock.elapsedRealtime()) }
     val signals by container.carData.states.collectAsStateWithLifecycle()
+    val obd by container.carData.obd.collectAsStateWithLifecycle()
 
     DisposableEffect(Unit) {
         view.keepScreenOn = true
@@ -109,6 +107,16 @@ fun TrackScreen(container: AppContainer, onBack: () -> Unit, onCarData: () -> Un
         }
     }
     LaunchedEffect(Unit) {
+        container.carData.obd.collect { o ->
+            val kmh = o.values[io.github.oguzcelik93.kokpit.obd.ObdPid.SPEED].takeIf { o.connected } ?: return@collect
+            val t = SystemClock.elapsedRealtime()
+            // GPS leads while it has the sky; OBD fills in when it hasn't.
+            if (lastFix?.let { t - it.timeMs < FIX_STALE_MS } == true) return@collect
+            session.onSpeed(t, kmh)
+            state = session.state
+        }
+    }
+    LaunchedEffect(Unit) {
         while (true) {
             now = SystemClock.elapsedRealtime()
             delay(50)
@@ -116,9 +124,15 @@ fun TrackScreen(container: AppContainer, onBack: () -> Unit, onCarData: () -> Un
     }
     val g = rememberGForce()
     val gpsOk = lastFix?.let { now - it.timeMs < FIX_STALE_MS } == true
-    val carSpeed = signals[Signal.SPEED]?.takeIf { it.changed }?.value
+    val carSpeed = signals[Signal.OBD_SPEED]?.value ?: signals[Signal.SPEED]?.takeIf { it.changed }?.value
 
     ScreenScaffold("Pist modu", onBack, actions = {
+        Text(
+            if (obd.connected) "OBD ✓" else "OBD yok",
+            color = if (obd.connected) MaterialTheme.colorScheme.primary else MaterialTheme.colorScheme.onSurfaceVariant,
+            style = MaterialTheme.typography.titleMedium,
+            modifier = Modifier.padding(end = 16.dp),
+        )
         Text(
             if (gpsOk) "GPS ✓" else "GPS bekleniyor",
             color = if (gpsOk) MaterialTheme.colorScheme.primary else MaterialTheme.colorScheme.error,
@@ -135,7 +149,7 @@ fun TrackScreen(container: AppContainer, onBack: () -> Unit, onCarData: () -> Un
                     Text("km/h", style = MaterialTheme.typography.titleMedium, color = MaterialTheme.colorScheme.onSurfaceVariant)
                     Big("Maks", if (state.maxKmh > 0) "%d km/h".format(Math.round(state.maxKmh)) else "—")
                     Big("0–100", formatLap(state.zeroToHundredMs) + (state.bestZeroToHundredMs?.let { "  (en iyi ${formatLap(it)})" } ?: ""))
-                    if (!gpsOk) Text("Pist modu GPS ile ölçer. Ünite GPS almıyorsa anteni kontrol edin.", style = MaterialTheme.typography.bodySmall, color = MaterialTheme.colorScheme.onSurfaceVariant)
+                    if (!gpsOk) Text(if (obd.connected) "Hız OBD'den. Tur zamanı için GPS gerekir." else "GPS yok. Hız ve 0–100 için OBD adaptörü yeter; tur zamanı GPS ister.", style = MaterialTheme.typography.bodySmall, color = MaterialTheme.colorScheme.onSurfaceVariant)
                 }
             }
             // Laps.
@@ -176,7 +190,7 @@ fun TrackScreen(container: AppContainer, onBack: () -> Unit, onCarData: () -> Un
             KokpitCard(Modifier.weight(1f).fillMaxHeight()) {
                 Column(Modifier.fillMaxSize().padding(12.dp), verticalArrangement = Arrangement.spacedBy(8.dp)) {
                     if (g != null) GMeter(g.first, g.second, Modifier.fillMaxWidth(0.62f).aspectRatio(1f).align(Alignment.CenterHorizontally))
-                    TRACK_TILES.chunked(2).forEach { pair ->
+                    trackTiles(signals, obd.connected).chunked(2).forEach { pair ->
                         Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
                             pair.forEach { s -> Tile(s, signals[s], Modifier.weight(1f)) }
                         }
@@ -258,7 +272,7 @@ private fun rememberGForce(): Pair<Float, Float>? {
 }
 
 /**
- * Araç verileri: what the unit hands out, live, and what will come with OBD. The answer to
+ * Araç verileri: the OBD adapter's values and fault codes, and what the unit hands out. The answer to
  * "which values can Kokpit show?" on this very car.
  */
 @Composable
@@ -271,24 +285,52 @@ fun CarDataScreen(container: AppContainer, onBack: () -> Unit) {
     }
     val hasAccel = remember { context.getSystemService(SensorManager::class.java)?.getDefaultSensor(Sensor.TYPE_ACCELEROMETER) != null }
     val trip by container.drive.state.collectAsStateWithLifecycle()
+    val obd by container.carData.obd.collectAsStateWithLifecycle()
     val connected = container.headUnit.car != null || container.headUnit.common != null
     ScreenScaffold("Araç verileri", onBack) {
         LazyColumn(Modifier.fillMaxSize().padding(horizontal = Dimens.ScreenPadding)) {
+            item { Header("Bluetooth OBD") }
+            item { Note(obd.status + if (obd.connected && obd.perSecond > 0) " · saniyede ${"%.1f".format(obd.perSecond)} okuma" else "") }
+            if (obd.connected) {
+                // Only what this car offers; the rest would be noise.
+                Signal.entries.filter { it.source == SignalSource.OBD && signals[it]?.answered == true }.forEach { s -> item { DataRow(s, signals[s]) } }
+                item { FaultCodesRow(obd, container.carData.reader::readFaults) }
+            } else {
+                item {
+                    OutlinedButton(onClick = { runCatching { context.startActivity(android.content.Intent(android.provider.Settings.ACTION_BLUETOOTH_SETTINGS).addFlags(android.content.Intent.FLAG_ACTIVITY_NEW_TASK)) } },
+                        shape = KokpitButtonShape, modifier = Modifier.heightIn(min = Dimens.MinTouch)) { Text("Bluetooth ayarları (eşleştir)") }
+                }
+                item { Note("Adaptör hangisi? Listeden dokunun:") }
+                val chosen = container.carData.reader.chosen
+                container.carData.reader.paired().forEach { d ->
+                    item {
+                        io.github.yorulmazsinan.kokpit.ui.components.ListRow((if (d.address == chosen?.address) "● " else "") + d.name, d.address) { container.carData.reader.pick(d.address) }
+                    }
+                }
+            }
             item { Header("Ünitenin verdikleri") }
             item {
                 Note(
                     if (connected) "Ünitenin araç servisine bağlı. \"Canlı\" yazanlar araçtan gerçekten geliyor; aracı kullanırken (sinyal, fren, geri vites) değişenler canlıya döner."
-                    else "Ünitenin araç servisi bulunamadı: bu ünitede araç verileri Kokpit'e açık değil. Bluetooth OBD ile gelecek.",
+                    else "Ünitenin araç servisi bulunamadı: bu ünite araç verilerini Kokpit'e vermiyor. Yukarıdaki OBD değerleri yeter.",
                 )
             }
-            Signal.entries.filter { it.source == SignalSource.UNIT }.forEach { s -> item { DataRow(s, signals[s]) } }
-            item { Header("Bluetooth OBD ile gelecek") }
-            item { Note("Yağ sıcaklığı, turbo basıncı ve devir ünitenin CAN kutusundan gelmiyor; aracın OBD soketine takılan adaptörle okunacak.") }
-            Signal.entries.filter { it.source == SignalSource.OBD }.forEach { s -> item { DataRow(s, signals[s]) } }
+            if (connected) Signal.entries.filter { it.source == SignalSource.UNIT }.forEach { s -> item { DataRow(s, signals[s]) } }
             item { Header("Ünitenin kendi sensörleri") }
             item { PlainRow("GPS", if (trip.hasFix) "Konum alıyor" else "Konum yok") }
             item { PlainRow("İvme sensörü (G ölçer)", if (hasAccel) "Var" else "Yok") }
         }
+    }
+}
+
+/** Engine fault codes: read on request, never cleared (that stays a workshop decision). */
+@Composable
+private fun FaultCodesRow(obd: io.github.oguzcelik93.kokpit.obd.ObdState, onRead: () -> Unit) {
+    Column(Modifier.padding(vertical = 8.dp), verticalArrangement = Arrangement.spacedBy(6.dp)) {
+        OutlinedButton(onClick = onRead, enabled = !obd.readingFaults, shape = KokpitButtonShape, modifier = Modifier.heightIn(min = Dimens.MinTouch)) {
+            Text(if (obd.readingFaults) "Okunuyor…" else "Arıza kodlarını oku")
+        }
+        obd.faults?.let { Text(io.github.oguzcelik93.kokpit.obd.faultText(it), style = MaterialTheme.typography.bodyLarge, color = MaterialTheme.colorScheme.onSurface) }
     }
 }
 
@@ -303,7 +345,6 @@ private fun Note(text: String) =
 @Composable
 private fun DataRow(signal: Signal, state: SignalState?) {
     val status = when {
-        signal.source == SignalSource.OBD && state?.answered != true -> "adaptör bekleniyor"
         state?.changed == true -> "canlı"
         state?.answered == true -> "yanıt veriyor, henüz değişmedi"
         else -> "yanıt yok"

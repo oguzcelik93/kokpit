@@ -15,8 +15,8 @@ android {
         applicationId = "io.github.oguzcelik93.kokpit93"
         minSdk = 27
         targetSdk = 35
-        versionCode = 37
-        versionName = "0.17.5"
+        versionCode = 38
+        versionName = "0.18.0"
     }
 
     // The signing key never lives in the repository. It comes from, in order:
@@ -66,6 +66,9 @@ android {
             proguardFiles(getDefaultProguardFile("proguard-android-optimize.txt"), "proguard-rules.pro")
         }
     }
+
+    // The OBD reader is one source folder used by both apps (no Android library module needed).
+    sourceSets.getByName("main").kotlin.directories.add(rootProject.file("obd/src").path)
 
     compileOptions {
         sourceCompatibility = JavaVersion.VERSION_17

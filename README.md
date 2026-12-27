@@ -128,8 +128,15 @@ Ana ekrandaki bayrak düğmesi **Pist modu**'nu açar: büyük hız ve maksimum 
 başlangıç çizgisi ("Çizgi burası") ve tur zamanları (son, en iyi, fark), 0–100 ölçümü,
 ünitede ivme sensörü varsa G ölçer. Ölçümler GPS iledir; ünite GPS almıyorsa çalışmaz.
 Ekran açık kalır. **Tüm araç verileri** ekranı ünitenin araçtan hangi değerleri gerçekten
-verdiğini canlı gösterir. Yağ sıcaklığı, turbo basıncı ve devir için yerler hazır; Bluetooth
-OBD adaptörüyle dolacaklar.
+verdiğini canlı gösterir.
+
+**Bluetooth OBD adaptörü (ELM327 ve uyumluları):** ünitenin Bluetooth'undan eşleştirin (PIN
+genelde 1234), Pist modu → Tüm araç verileri'nde seçin. Devir, hız, turbo basıncı, su ve emme
+sıcaklığı, gaz, motor yükü, avans, akü… aracın sunduğu kadarı gelir; GPS yokken Pist modunun
+hızı, maksimumu ve 0–100'ü OBD'den ölçülür (tur zamanı GPS ister). Motor arıza kodları okunur.
+Ünitesi olmayan araçta aynı okuyucu Kumanda'daki **Araç değerleri (OBD)** ekranındadır.
+**Yalnız okuma:** araca gidebilecek komutlar kodda sabittir (01, 03, 07); arıza kodu silme,
+kodlama ve ayar yazma yoktur. Bağlantı yalnızca bu ekranlar açıkken kurulur.
 
 ### USB bellekle kurulum ve güncelleme
 **İlk kurulum:** [Releases](https://github.com/oguzcelik93/kokpit/releases/latest) sayfasından `kokpit-<sürüm>.apk`'yı indirip USB belleğe kopyalayın, belleği takın, cihazın dosya

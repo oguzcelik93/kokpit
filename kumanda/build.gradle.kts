@@ -14,8 +14,8 @@ android {
         applicationId = "io.github.oguzcelik93.kokpit93.kumanda"
         minSdk = 26
         targetSdk = 35
-        versionCode = 4
-        versionName = "1.1.2"
+        versionCode = 5
+        versionName = "1.2.0"
     }
 
     // Same key and same sources as the Kokpit app (see app/build.gradle.kts).
@@ -66,6 +66,9 @@ android {
             isShrinkResources = false
         }
     }
+
+    // The OBD reader is one source folder used by both apps (no Android library module needed).
+    sourceSets.getByName("main").kotlin.directories.add(rootProject.file("obd/src").path)
 
     compileOptions {
         sourceCompatibility = JavaVersion.VERSION_17
