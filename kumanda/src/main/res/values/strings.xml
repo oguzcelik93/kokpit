@@ -44,4 +44,14 @@
     <string name="obd_pick">Adaptör seç</string>
     <string name="obd_pair">Yeni eşleştir</string>
     <string name="obd_note">Adaptörü aracın OBD soketine takın, kontağı açın, Bluetooth\'tan eşleştirin (PIN genelde 1234). Yalnız okur: araca hiçbir ayar yazmaz, arıza kodu silmez. Adaptör aynı anda tek cihaza bağlanır; ünite kullanırken burayı kapatın.</string>
+    <string name="lap_title">Pist modu (tur zamanı)</string>
+    <string name="lap_line">Çizgi burası</string>
+    <string name="lap_reset">Sıfırla</string>
+    <string name="lap_wait_line">Çizgiyi geç…</string>
+    <string name="lap_extra">km/h  ·  maks %1$s  ·  0–100 %2$s</string>
+    <string name="lap_need_gps">Konum izni gerekli (Ayarlar → Uygulamalar → Kokpit Kumanda)</string>
+    <string name="lap_gps_wait">GPS bekleniyor… telefon gökyüzünü görsün</string>
+    <string name="lap_gps_weak">GPS zayıf, biraz bekleyin</string>
+    <string name="lap_gps_ok">GPS hazır</string>
+    <string name="lap_note">Çizgide \"Çizgi burası\"na dokunun: süre başlar, çizgiden her geçişte tur kaydedilir. Çizgi sonraki sefere saklanır. Telefonu ön cama yakın sabitleyin; sürerken ekrana dokunmayın.</string>
 </resources>

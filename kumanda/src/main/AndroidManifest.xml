@@ -8,7 +8,7 @@
     <uses-permission android:name="android.permission.BLUETOOTH" android:maxSdkVersion="30" />
     <uses-permission android:name="android.permission.BLUETOOTH_ADMIN" android:maxSdkVersion="30" />
     <uses-permission android:name="android.permission.BLUETOOTH_CONNECT" />
-    <!-- Yalnızca kullanıcı "Park yeri bildirimi"ni açarsa istenir: kontak kapanınca telefonun konumu. -->
+    <!-- Yalnızca kullanıcı "Park yeri bildirimi"ni ya da "Pist modu"nu açarsa istenir. Konum telefonda kalır. -->
     <uses-permission android:name="android.permission.ACCESS_COARSE_LOCATION" />
     <uses-permission android:name="android.permission.ACCESS_FINE_LOCATION" />
     <uses-permission android:name="android.permission.ACCESS_BACKGROUND_LOCATION" />
@@ -52,6 +52,12 @@
         <!-- Bluetooth OBD adaptöründen araç değerleri (yalnız okuma). -->
         <activity
             android:name=".ObdActivity"
+            android:exported="false"
+            android:configChanges="orientation|screenSize|screenLayout|keyboardHidden|keyboard|uiMode" />
+
+        <!-- Pist modu: telefonun GPS'iyle tur zamanı; konum telefonda kalır. -->
+        <activity
+            android:name=".LapActivity"
             android:exported="false"
             android:configChanges="orientation|screenSize|screenLayout|keyboardHidden|keyboard|uiMode" />
 

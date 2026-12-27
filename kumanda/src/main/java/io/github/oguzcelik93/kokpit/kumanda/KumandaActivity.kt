@@ -118,6 +118,8 @@ class KumandaActivity : Activity() {
             addView(scan, LinearLayout.LayoutParams(MATCH_PARENT, WRAP_CONTENT))
             status = text(17f, TITLE).apply { setPadding(0, dp(20), 0, dp(20)); gravity = Gravity.CENTER_HORIZONTAL }
             addView(status)
+            addView(button(getString(R.string.lap_title), primary = false) { startActivity(Intent(this@KumandaActivity, LapActivity::class.java)) },
+                LinearLayout.LayoutParams(MATCH_PARENT, WRAP_CONTENT).apply { bottomMargin = dp(8) })
             addView(button(getString(R.string.obd_title), primary = false) { startActivity(Intent(this@KumandaActivity, ObdActivity::class.java)) },
                 LinearLayout.LayoutParams(MATCH_PARENT, WRAP_CONTENT).apply { bottomMargin = dp(8) })
             park = button("", primary = false) { openPark() }

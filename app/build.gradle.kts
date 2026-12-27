@@ -15,8 +15,8 @@ android {
         applicationId = "io.github.oguzcelik93.kokpit93"
         minSdk = 27
         targetSdk = 35
-        versionCode = 38
-        versionName = "0.18.0"
+        versionCode = 39
+        versionName = "0.18.1"
     }
 
     // The signing key never lives in the repository. It comes from, in order:
@@ -67,8 +67,8 @@ android {
         }
     }
 
-    // The OBD reader is one source folder used by both apps (no Android library module needed).
-    sourceSets.getByName("main").kotlin.directories.add(rootProject.file("obd/src").path)
+    // The OBD reader and lap timing: one source folder used by both apps (no library module needed).
+    sourceSets.getByName("main").kotlin.directories.add(rootProject.file("shared/src").path)
 
     compileOptions {
         sourceCompatibility = JavaVersion.VERSION_17

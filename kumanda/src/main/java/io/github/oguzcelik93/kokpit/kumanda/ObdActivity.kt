@@ -5,17 +5,14 @@ import android.app.Activity
 import android.app.AlertDialog
 import android.content.Intent
 import android.content.pm.PackageManager
-import android.graphics.Color
 import android.graphics.Typeface
 import android.os.Build
 import android.os.Bundle
 import android.os.Handler
 import android.os.Looper
 import android.provider.Settings
-import android.util.TypedValue
 import android.view.ViewGroup.LayoutParams.MATCH_PARENT
 import android.view.ViewGroup.LayoutParams.WRAP_CONTENT
-import android.view.WindowInsets
 import android.view.WindowManager
 import android.widget.Button
 import android.widget.LinearLayout
@@ -58,31 +55,22 @@ class ObdActivity : Activity() {
         super.onCreate(savedInstanceState)
         CrashNote.install(this)
         window.addFlags(WindowManager.LayoutParams.FLAG_KEEP_SCREEN_ON)
-        window.statusBarColor = BG
-        window.navigationBarColor = BG
+        window.statusBarColor = Ui.BG
+        window.navigationBarColor = Ui.BG
         val pad = dp(24)
         val column = LinearLayout(this).apply { orientation = LinearLayout.VERTICAL; setPadding(pad, pad, pad, pad) }
         fun add(v: TextView, gap: Int = 12) = v.also { column.addView(it, LinearLayout.LayoutParams(MATCH_PARENT, WRAP_CONTENT).apply { bottomMargin = dp(gap) }) }
-        add(text(24f, "#a9ec62", getString(R.string.obd_title)).apply { typeface = Typeface.DEFAULT_BOLD })
-        status = add(text(16f, "#8fa77a"))
-        values = add(text(22f, "#d8eec4"), 20)
-        faultButton = Button(this).apply { style(getString(R.string.obd_faults)) { reader.readFaults() } }.also { add(it) }
-        faults = add(text(17f, "#d8eec4"))
-        add(Button(this).apply { style(getString(R.string.obd_pick)) { pick() } })
-        add(text(14f, "#8fa77a", getString(R.string.obd_note)))
+        add(label(24f, Ui.TITLE, getString(R.string.obd_title)).apply { typeface = Typeface.DEFAULT_BOLD })
+        status = add(label(16f, Ui.DIM))
+        values = add(label(22f, Ui.FG), 20)
+        faultButton = button(getString(R.string.obd_faults)) { reader.readFaults() }.also { add(it) }
+        faults = add(label(17f, Ui.FG))
+        add(button(getString(R.string.obd_pick)) { pick() })
+        add(label(14f, Ui.DIM, getString(R.string.obd_note)))
         setContentView(ScrollView(this).apply {
-            setBackgroundColor(BG)
+            setBackgroundColor(Ui.BG)
             addView(column)
-            setOnApplyWindowInsetsListener { v, insets ->
-                if (Build.VERSION.SDK_INT >= 30) {
-                    val b = insets.getInsets(WindowInsets.Type.systemBars())
-                    v.setPadding(b.left, b.top, b.right, b.bottom)
-                } else {
-                    @Suppress("DEPRECATION")
-                    v.setPadding(insets.systemWindowInsetLeft, insets.systemWindowInsetTop, insets.systemWindowInsetRight, insets.systemWindowInsetBottom)
-                }
-                insets
-            }
+            keepClearOfBars()
         })
         show(ObdState(status = getString(R.string.obd_starting)))
         if (!allowed()) requestPermissions(arrayOf(Manifest.permission.BLUETOOTH_CONNECT), 1)
@@ -125,24 +113,4 @@ class ObdActivity : Activity() {
             .setNeutralButton(R.string.obd_pair) { _, _ -> runCatching { startActivity(Intent(Settings.ACTION_BLUETOOTH_SETTINGS)) } }
             .show()
     }
-
-    private fun Button.style(label: String, onClick: () -> Unit) {
-        text = label
-        isAllCaps = false
-        setTextColor(Color.parseColor("#d8eec4"))
-        setBackgroundColor(Color.parseColor("#1a2214"))
-        minHeight = dp(56)
-        setOnClickListener { onClick() }
-    }
-
-    private fun text(size: Float, color: String, value: String = "") = TextView(this).apply {
-        setTextSize(TypedValue.COMPLEX_UNIT_SP, size)
-        setTextColor(Color.parseColor(color))
-        setLineSpacing(0f, 1.25f)
-        text = value
-    }
-
-    private fun dp(v: Int) = (v * resources.displayMetrics.density).toInt()
-
-    private companion object { val BG = Color.parseColor("#0b0d0a") }
 }

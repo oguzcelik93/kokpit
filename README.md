@@ -135,6 +135,7 @@ genelde 1234), Pist modu → Tüm araç verileri'nde seçin. Devir, hız, turbo 
 sıcaklığı, gaz, motor yükü, avans, akü… aracın sunduğu kadarı gelir; GPS yokken Pist modunun
 hızı, maksimumu ve 0–100'ü OBD'den ölçülür (tur zamanı GPS ister). Motor arıza kodları okunur.
 Ünitesi olmayan araçta aynı okuyucu Kumanda'daki **Araç değerleri (OBD)** ekranındadır.
+Kumanda'daki **Pist modu** tur zamanını telefonun GPS'iyle ölçer (ünitede GPS yoksa ya da başka araçta).
 **Yalnız okuma:** araca gidebilecek komutlar kodda sabittir (01, 03, 07); arıza kodu silme,
 kodlama ve ayar yazma yoktur. Bağlantı yalnızca bu ekranlar açıkken kurulur.
 
